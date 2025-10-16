@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест изображений</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 24px;
+        }
+
+        .counter {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .image-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .image-wrapper.active {
+            opacity: 1;
+        }
+
+        img {
+            max-width: 95%;
+            max-height: 95%;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+            border: 3px solid white;
+            object-fit: contain;
+        }
+
+        .buttons {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        button {
+            padding: 15px 35px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            min-width: 160px;
+        }
+
+        button#showAnswer {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        }
+
+        button#next {
+            background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+
+        /* Адаптивность для мобильных устройств */
+        @media (max-width: 768px) {
+            .header {
+                top: 10px;
+                padding: 8px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .image-container {
+                padding: 70px 10px 90px;
+            }
+
+            .buttons {
+                bottom: 20px;
+                padding: 12px 20px;
+                gap: 15px;
+            }
+
+            button {
+                padding: 12px 25px;
+                font-size: 14px;
+                min-width: 140px;
+            }
+
+            img {
+                max-width: 98%;
+                max-height: 98%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .buttons {
+                flex-direction: column;
+                gap: 10px;
+                border-radius: 25px;
+            }
+
+            button {
+                min-width: 120px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- <div class="header">
+            <h1>Тест изображений</h1>
+            <div class="counter" id="counter">Загрузка изображений...</div>
+        </div> -->
+        
+        <div class="image-container">
+            <div class="image-wrapper active">
+                <img id="currentImage" src="" alt="Тестовое изображение" style="display: none;">
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button id="showAnswer">Правильный ответ</button>
+            <button id="next">Далее</button>
+        </div>
+    </div>
+
+    <script>
+        class ImageLoader {
+            constructor() {
+                this.imageNames = [];
+                this.currentImageIndex = -1;
+                this.usedIndices = new Set();
+                this.currentImage = document.getElementById('currentImage');
+                this.showAnswerBtn = document.getElementById('showAnswer');
+                this.nextBtn = document.getElementById('next');
+                
+                this.init();
+            }
+
+            async init() {
+                await this.loadImageList();
+                if (this.imageNames.length > 0) {
+                    this.getRandomImage();
+                    this.enableButtons();
+                } else {
+                    
+                }
+            }
+
+            async loadImageList() {
+                try {
+                    // Пытаемся получить список файлов из обеих папок
+                    const [editTestsList, testsList] = await Promise.all([
+                        this.getFolderFileList('edit_tests'),
+                        this.getFolderFileList('tests')
+                    ]);
+
+                    // Находим общие файлы
+                    this.imageNames = editTestsList.filter(name => 
+                        testsList.includes(name)
+                    );
+
+                    
+
+                } catch (error) {
+                    console.error('Ошибка загрузки списка файлов:', error);
+                    
+                    
+                    // Запасной вариант - генерируем тестовые имена
+                    this.imageNames = this.generateTestImageNames(50);
+                }
+            }
+
+            async getFolderFileList(folderPath) {
+                try {
+                    const response = await fetch(`/${folderPath}/`);
+                    if (response.ok) {
+                        const text = await response.text();
+                        return this.parseFileListFromHTML(text);
+                    }
+                } catch (e) {
+                    console.warn(`Не удалось получить список из ${folderPath}:`, e);
+                }
+
+                return this.detectFilesByPattern();
+            }
+
+            parseFileListFromHTML(html) {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const links = doc.querySelectorAll('a[href]');
+                
+                const files = [];
+                links.forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (href && !href.startsWith('?') && !href.startsWith('/')) {
+                        const ext = href.split('.').pop().toLowerCase();
+                        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                            files.push(href);
+                        }
+                    }
+                });
+                
+                return files;
+            }
+
+            detectFilesByPattern() {
+                const files = [];
+                // Генерируем имена файлов по шаблону "Снимок экрана (XXXX).png"
+                for (let i = 2252; i <= 2852; i++) {
+                    files.push(`Снимок экрана (${i}).png`);
+                }
+                return files;
+            }
+
+            generateTestImageNames(count) {
+                const names = [];
+                for (let i = 1; i <= count; i++) {
+                    names.push(`Снимок экрана (${2251 + i}).png`);
+                }
+                return names;
+            }
+
+            getRandomImage() {
+                if (this.imageNames.length === 0) return;
+
+                if (this.usedIndices.size >= this.imageNames.length) {
+                    this.usedIndices.clear();
+                }
+
+                let newIndex;
+                do {
+                    newIndex = Math.floor(Math.random() * this.imageNames.length);
+                } while (this.usedIndices.has(newIndex) && this.usedIndices.size < this.imageNames.length);
+
+                this.usedIndices.add(newIndex);
+                this.currentImageIndex = newIndex;
+                
+                const imageName = this.imageNames[newIndex];
+                this.currentImage.src = `edit_tests/${imageName}`;
+                this.currentImage.alt = imageName;
+                this.currentImage.style.display = 'block';
+                
+                this.counterElement.textContent = 
+                    `Изображение ${this.usedIndices.size} из ${this.imageNames.length}`;
+                
+                // Анимация появления
+                const wrapper = document.querySelector('.image-wrapper');
+                wrapper.classList.remove('active');
+                setTimeout(() => {
+                    wrapper.classList.add('active');
+                }, 50);
+            }
+
+            showAnswer() {
+                if (this.currentImageIndex !== -1) {
+                    const imageName = this.imageNames[this.currentImageIndex];
+                    this.currentImage.src = `tests/${imageName}`;
+                    
+                    this.currentImage.classList.add('fade-in');
+                    setTimeout(() => {
+                        this.currentImage.classList.remove('fade-in');
+                    }, 500);
+                }
+            }
+
+            enableButtons() {
+                this.showAnswerBtn.disabled = false;
+                this.nextBtn.disabled = false;
+            }
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            const loader = new ImageLoader();
+            
+            document.getElementById('showAnswer').addEventListener('click', () => {
+                loader.showAnswer();
+            });
+            
+            document.getElementById('next').addEventListener('click', () => {
+                loader.getRandomImage();
+            });
+
+            // Добавляем поддержку клавиш
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'ArrowRight') {
+                    loader.getRandomImage();
+                } else if (e.code === 'Enter' || e.code === 'ArrowDown') {
+                    loader.showAnswer();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
